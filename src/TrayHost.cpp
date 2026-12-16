@@ -180,6 +180,7 @@ bool TrayHost::Start(HINSTANCE instance) {
     HookExplorer();
     WriteMarker(true);
     Broadcast(true);
+    BeginTakeoverWindow();
     OutputDebugStringW(L"WinDock: tray host started\n");
     return true;
 }
@@ -218,6 +219,12 @@ void TrayHost::OnExplorerRestarted() {
     Raise();
     HookExplorer();
     Broadcast(true);
+    BeginTakeoverWindow();
+}
+
+void TrayHost::BeginTakeoverWindow() {
+    takeoverAt_ = GetTickCount64();
+    rebroadcastsInTakeover_ = 0;
 }
 
 void TrayHost::Broadcast(bool takeOver) {
@@ -309,19 +316,23 @@ void CALLBACK TrayHost::OnReorder(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD,
     self->Raise();
     // While Explorer's tray was above ours, apps' messages went to Explorer only (it raises its
     // hidden tray around taskbar state changes, e.g. right after the dock hid it, when the apps
-    // were answering our broadcast): ask them again, at most every kRebroadcastMs.
+    // were answering our broadcast): ask them again, but only right after a takeover (below).
     self->ScheduleRebroadcast();
 }
 
 void TrayHost::ScheduleRebroadcast() {
     if (!hwnd_ || rebroadcastPending_) return;
     const ULONGLONG now = GetTickCount64();
-    if (now - rebroadcastWindow_ >= 60000) {
-        rebroadcastWindow_ = now;
-        rebroadcastsInWindow_ = 0;
-    }
-    if (rebroadcastsInWindow_ >= kRebroadcastsPerMinute) return;  // never a broadcast loop with Explorer
-    ++rebroadcastsInWindow_;
+    // Measured 2026-12-16: Explorer raises its hidden tray about 30 times a minute for as long as
+    // the dock runs, and it leaks about 3 GDI objects every time it gets TaskbarCreated (Explorer's
+    // GDI count rose ~30 a minute with the old cap of 3 rebroadcasts a minute; over days it reached
+    // the 10,000 limit: blank file names, broken thumbnails). A rebroadcast is only worth it while
+    // apps are still answering a takeover broadcast (Start, an Explorer restart); later raises only
+    // re-raise. An icon added in the moment Explorer's tray is on top still reaches Explorer (the
+    // mirror covers quitting) and shows in the dock after the next takeover.
+    if (now - takeoverAt_ >= kRebroadcastWindowMs) return;
+    if (rebroadcastsInTakeover_ >= kRebroadcastsPerTakeover) return;  // never a broadcast loop with Explorer
+    ++rebroadcastsInTakeover_;
     const ULONGLONG since = now - lastBroadcast_;
     const UINT delay = since >= kRebroadcastMs ? 0 : static_cast<UINT>(kRebroadcastMs - since);
     rebroadcastPending_ = SetTimer(hwnd_, kRebroadcastTimer, std::max<UINT>(delay, USER_TIMER_MINIMUM), nullptr) != 0;

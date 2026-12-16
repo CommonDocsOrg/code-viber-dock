@@ -1146,6 +1146,10 @@ Nothing was run on the desktop. Script and manifest only (`widgets/weather`), no
 
 On Windows 11 build 26300, the dock kept Explorer's taskbar hidden while Start opened and hid it again after a forced reshow and app-bar state reset. Temporarily showing the taskbar restored its original state. Clicking the dock item for a minimized, elevated Active@ KillDisk restored its window and brought it to the foreground. This check simulated a taskbar reshow without restarting Explorer.
 
+## Fix: the tray takeover leaked Explorer GDI objects (2026-12-16, branch `claude/project-thread-l4bbyd`)
+
+Explorer raises its hidden `Shell_TrayWnd` above ours about 30 times a minute for as long as the dock runs, and each raise could schedule a `TaskbarCreated` rebroadcast (capped at 3 a minute, so always saturated: QueryState 109 had reached ~3,000 on the user's PC). Explorer leaks about 3 GDI objects per `TaskbarCreated` it receives; over days it hit the 10,000 limit (blank file names, broken thumbnails, a blank navigation pane; Event Log `GDIObjectLeak` on 2026-12-09 and 12-12). `TrayHost::ScheduleRebroadcast` now rebroadcasts only in the 15 s after a takeover broadcast (`Start`, `OnExplorerRestarted`), at most twice; later raises only re-raise. Verified with the user's own config (35 icons): 5 minutes, 93 raises, 2 rebroadcasts, Explorer GDI flat at 777 (the old build: +65 in 2 minutes). Not verified: an Explorer restart with the fix (the takeover window should reopen), and whether an icon added in the instant Explorer's tray is on top now stays missing from the dock until the next takeover (it still reaches Explorer through the mirror).
+
 ## How to resume
 
 **Release 0.5.8** adds the Volume widget's App mixer and Mute app / Unmute app for running apps in ViberDock's taskbar. Both use Windows audio sessions and preserve the app's volume when toggling mute.
