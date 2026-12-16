@@ -677,7 +677,7 @@ protected:
         });
         Tip(kAutoHideOffCaption, L"Off: the dock is always shown (other windows stop at it when Reserve screen space is on).");
         Tip(kAutoHideAlwaysCaption, L"Always: the dock slides away when the pointer leaves it and comes back when the pointer touches the screen edge. The default for a new dock.");
-        Tip(kAutoHideIntelligentCaption, L"Hides only while a window covers the dock's place, like the macOS dock's smart hiding; touch the edge to show it.");
+        Tip(kAutoHideIntelligentCaption, L"Hides only while a window covers the dock's place; touch the edge to show it.");
         Text(kAutoHideNote, CtlKind::Note, L"The dock stays shown while this panel is open (or one of its item windows is active).",
              kMargin, right - kMargin, 20);
         NextRow(22);
@@ -1377,7 +1377,7 @@ protected:
         NextRow(26);
         Text(kAboutVersion, CtlKind::Value, L"Version " + FileVersion(), kMargin, right - kMargin, 20);
         NextRow(22);
-        Text(kAboutNote, CtlKind::Note, L"A macOS-style dock for Windows 11.", kMargin, right - kMargin, 20);
+        Text(kAboutNote, CtlKind::Note, L"A highly customizable dock and widget system for Windows 11.", kMargin, right - kMargin, 20);
         NextRow(22);
 
         Section(kSectionConfig, L"Configuration", L"guide-settings.md#configuration");
