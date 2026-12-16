@@ -1,6 +1,6 @@
 <h1 align="center">ViberDock</h1>
 
-<p align="center"><b>A macOS-style dock for Windows 11. Free, open source, one small exe.</b></p>
+<p align="center"><b>A highly customizable dock and widget system for Windows 11. Free, open source, one small exe.</b></p>
 
 <p align="center">
   <a href="https://github.com/CommonDocsOrg/code-viber-dock/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/CommonDocsOrg/code-viber-dock?label=download&color=2ea44f"></a>
@@ -355,7 +355,7 @@ screen, and auto-hide slides the dock off its own edge.
   first icon, half between the last icon and the trailing widgets (or the bar's end), so nothing
   but the magnified icons ever moves (not for a run that would then not fit the room along the
   edge). `"follow"` is the behaviour before round 9: the bar grows on both sides away from the
-  pointer (like macOS) by what the magnified icons add there, so its ends move as the pointer walks
+  pointer by what the magnified icons add there, so its ends move as the pointer walks
   the run. Rings, a scrolling run, a full-width bar and an anchored bar (round 7B: as long as the
   room) grow as they did before in every mode.
   The running-indicator dots keep their size and follow their icons. Everything moves through
@@ -959,7 +959,7 @@ Nothing runs while the dashboard is off (no timer, no hook beyond what the docks
   integrity level (not from an elevated app).
 - Pinning a running app adds it to the end of the pinned list, and the icon moves to that slot.
   Unpinning a running app keeps its icon until its last window closes. The icon moves to the
-  running section in first-seen order, as on macOS.
+  running section in first-seen order.
 - When a pinned file no longer exists, its entry stays in the config and the dock shows a
   placeholder icon. The dock never deletes pins silently.
 - **Folders** ("stacks"): a pin whose path is a folder, or a shortcut to a folder, is a folder
@@ -3303,7 +3303,7 @@ items that exist. A file whose items have settings already is left alone.
   per place). **Reload config** applies a changed place or units at once (the data is fetched
   again).
 - `theme`: see Themes below.
-- `theme.acrylic` (default `true`): blur what is behind the bar, like the macOS dock. The blur is
+- `theme.acrylic` (default `true`): blur what is behind the bar. The blur is
   a Windows 11 system backdrop (acrylic) on a second, bar-sized window (class `WinDockBackdrop`)
   kept directly beneath the dock window; it follows the bar while it grows under magnification
   and while it slides in and out, and it is hidden while the dock is hidden. With acrylic on, the
