@@ -154,9 +154,12 @@ private:
     static constexpr UINT kMirrorRetryMs = 500;        // the pause after a message timed out
     static constexpr ULONGLONG kFlushSliceMs = 50;     // one flush pass sends for at most this long
     static constexpr int kMirrorAttempts = 10;         // a message Explorer never took is dropped after this many
-    static constexpr ULONGLONG kRebroadcastMs = 1500;      // at most this often ...
-    static constexpr int kRebroadcastsPerMinute = 3;       // ... and this many times a minute
+    static constexpr ULONGLONG kRebroadcastMs = 1500;          // at most this often ...
+    static constexpr ULONGLONG kRebroadcastWindowMs = 15000;   // ... only this long after a takeover ...
+    static constexpr int kRebroadcastsPerTakeover = 2;         // ... and this many times per takeover
     void ScheduleRebroadcast();
+    // A takeover broadcast went out (Start, Explorer restarted): the rebroadcast window opens.
+    void BeginTakeoverWindow();
 
     // A notify message for Explorer (copied: the sender's data is only valid during its call).
     struct Mirror {
@@ -238,6 +241,6 @@ private:
     ULONGLONG lastBroadcast_ = 0;
     bool rebroadcastPending_ = false;
     size_t rebroadcasts_ = 0;
-    ULONGLONG rebroadcastWindow_ = 0;  // start of the current minute of rebroadcasts
-    int rebroadcastsInWindow_ = 0;
+    ULONGLONG takeoverAt_ = 0;         // the last takeover broadcast (not a rebroadcast)
+    int rebroadcastsInTakeover_ = 0;
 };
