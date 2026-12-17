@@ -26,6 +26,7 @@ public:
         std::function<void(ID2D1DeviceContext* dc, float w, float h, float scale)> paint;
         std::function<void(float x, float y, int button)> click;  // button: 0 left, 1 middle, 2 right
         std::function<void()> closed;                              // closed by itself (Escape, deactivated)
+        std::function<void(int delta)> wheel;
     };
     struct Style {
         float scale = 1.0f;
@@ -42,7 +43,7 @@ public:
 
     void Init(HINSTANCE instance, Renderer* renderer, Callbacks callbacks);
     // Shows (or resizes) the popup: w x h DIPs at `anchor`.
-    bool Show(float w, float h, const Style& style, const PopupAnchor& anchor);
+    bool Show(float w, float h, const Style& style, const PopupAnchor& anchor, bool fitHeight = false);
     // Draws the content again (popup.redraw()).
     void Repaint();
     float WidthDip() const { return w_; }
@@ -53,6 +54,7 @@ protected:
     void Paint(ID2D1DeviceContext* dc) override;
     int HitAt(POINT pt, int* part) const override;
     void OnClick(int index, int part, Button button) override;
+    bool OnMessage(UINT msg, WPARAM wp, LPARAM lp, LRESULT& result) override;
     void OnHotChanged() override {}  // one item, nothing to highlight
 
 private:

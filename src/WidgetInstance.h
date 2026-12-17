@@ -90,6 +90,7 @@ public:
         Kind kind = Kind::None;
         float width = 0, height = 0;  // Open: DIPs
         bool passive = false;         // Open: the passive kind (ScriptPopup in hover mode, mouse-transparent)
+        bool fitHeight = false;       // Open: limit an interactive popup to the monitor's work area
         std::wstring arg;             // Folder: the path; Previews: the app
         int64_t day = INT64_MIN;      // Calendar: the local day to show (INT64_MIN: today)
         std::wstring view;            // Folder: "auto" / "grid" / "list" ("" auto)
@@ -216,6 +217,7 @@ public:
     // drawPopup(canvas, dock) into the popup's surface (w x h DIPs at `scale`).
     void RenderPopup(ID2D1DeviceContext* dc, float w, float h, float scale);
     void PopupClick(float x, float y, int button);
+    void PopupWheel(int delta);
     // The popup closed (by itself, or the dock closed it): onPopupClose({ passive }).
     void PopupClosed(bool passive = false);
 
@@ -297,7 +299,7 @@ private:
     bool ResizeWindow(float w, float h) override;
     bool NotificationsGet(std::string& json, std::wstring& error) override;
     bool NotificationsCommand(const std::string& command, double id, std::wstring& error) override;
-    bool PopupOpen(float w, float h, bool passive, std::wstring& error) override;
+    bool PopupOpen(float w, float h, bool passive, bool fitHeight, std::wstring& error) override;
     void PopupClose() override;
     bool PopupShown() const override { return client_.WidgetPopupShown(*this); }
     void PopupRedraw() override;

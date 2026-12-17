@@ -386,9 +386,10 @@ screen, and auto-hide slides the dock off its own edge.
     (`WM_CLOSE`, so the app can still ask to save). Its card goes away once the window is gone; the
     popup closes when the app has no windows left. If the popup shrinks while the mouse is in it,
     it shifts so the pointer stays inside.
-  - Moving to another app with several windows switches the popup to it; moving to an app with one
-    window closes it. Leaving both the icon and the popup closes it after 300 ms (moving between
-    them is fine). Clicking the dock, opening a menu, starting a drag, or the dock hiding also
+  - You have 650 ms to cross the gap between the icon and its previews. The popup stays open
+    while the pointer is over it. Brushing another icon on the way leaves the previews in place.
+    Resting on that icon for 200 ms shows its previews if available or closes the popup.
+    Clicking the dock, opening a menu, starting a drag, or the dock hiding also
     closes it; after a click or a menu it does not reopen for the same icon until you hover
     another icon or leave the dock.
   - The dock does not auto-hide while the popup is open.

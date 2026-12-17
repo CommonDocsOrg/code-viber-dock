@@ -112,6 +112,7 @@ public:
     bool MenuHeld() const { return menuHold_; }
 
 protected:
+    static constexpr float kMonitorMargin = 8.0f;  // DIPs between a popup and the monitor edge
     // Shows the popup (fading in) or updates it in place: Measure() gives the client size,
     // Paint() draws it, and it is placed at `anchor` (see PopupAnchor), clamped to frame.monitor.
     // Returns false if it could not be shown.

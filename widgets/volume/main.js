@@ -22,14 +22,15 @@
 
 const POPUP_W = 300;
 const BAR_W = 44, BAR_H = 150, BAR_MS = 1200;
-const APPS_PER_PAGE = 4, APP_ROW_H = 58;
+const MIXER_W = 420, MIXER_HEADER_H = 44, MIXER_BOTTOM_H = 12, APP_ROW_H = 36;
 let state = audio.get();
 let hits = [];  // the popup's click targets: { x, y, w, h, act }
 let bar = false;  // the volume bar (the passive popup) is up
 let barTimer = 0;
 let mixer = false;
 let apps = [];
-let mixerPage = 0;
+let mixerOffset = 0;
+let mixerScrollLimit = 0;
 let mixerTimer = 0;
 let mixerError = '';
 
@@ -372,9 +373,18 @@ function popupHeight() {
   return 136 + (state.mic ? 30 : 0) + 30 + state.devices.length * 28 + 48;
 }
 
-const pageCount = () => Math.max(1, Math.ceil(apps.length / APPS_PER_PAGE));
-const mixerHeight = () => 57 + Math.max(46, Math.min(apps.length, APPS_PER_PAGE) * APP_ROW_H) +
-  (pageCount() > 1 ? 34 : 0) + (mixerError ? 25 : 0);
+const mixerFooter = () => MIXER_BOTTOM_H + (mixerError ? 25 : 0);
+const mixerHeight = () => Math.min(1200, MIXER_HEADER_H + Math.max(46, apps.length * APP_ROW_H) + mixerFooter());
+
+function scrollMixer(offset) {
+  const previous = Math.floor(mixerOffset);
+  mixerOffset = Math.max(0, Math.min(offset, mixerScrollLimit));
+  if (Math.floor(mixerOffset) !== previous) popup.redraw();
+}
+
+export function onPopupWheel(e) {
+  if (mixer && mixerScrollLimit) scrollMixer(mixerOffset - 3 * e.notches);
+}
 
 function refreshMixer(force = false) {
   const oldHeight = mixerHeight();
@@ -384,8 +394,7 @@ function refreshMixer(force = false) {
     return app.id !== old.id || app.name !== old.name || app.muted !== old.muted || app.volume !== old.volume;
   });
   apps = next;
-  mixerPage = Math.min(mixerPage, pageCount() - 1);
-  if (force || oldHeight !== mixerHeight()) popup.open(POPUP_W, mixerHeight());
+  if (force || oldHeight !== mixerHeight()) popup.open(MIXER_W, mixerHeight(), { fitHeight: true });
   else if (changed) popup.redraw();
 }
 
@@ -403,7 +412,7 @@ function endMixer() {
   mixerTimer = 0;
   mixer = false;
   apps = [];
-  mixerPage = 0;
+  mixerOffset = mixerScrollLimit = 0;
   mixerError = '';
 }
 
@@ -447,19 +456,20 @@ function drawMixer(canvas, dock) {
     endMixer();
     popup.open(POPUP_W, popupHeight());
   });
-  let y = 44;
-  if (!apps.length) {
-    canvas.text('Start playing audio in an app to see it here.', 16, y + 12, { size: 12, color: dim });
-    y += 46;
-  }
-  const start = mixerPage * APPS_PER_PAGE;
-  for (const app of apps.slice(start, start + APPS_PER_PAGE)) {
-    canvas.line(16, y, W - 16, y, '#30808080', 1);
-    const nameStyle = { size: 13, weight: 'semibold', color: ink };
-    canvas.text(fit(canvas, app.name, nameStyle, W - 89), 16, y + 7, nameStyle);
-    canvas.text(percent(app.volume) + '%', W - 16, y + 7, { size: 12, align: 'right', color: dim });
+  const rows = Math.max(0, Math.floor((canvas.height - MIXER_HEADER_H - mixerFooter()) / APP_ROW_H));
+  mixerScrollLimit = Math.max(0, apps.length - rows);
+  mixerOffset = Math.min(mixerOffset, mixerScrollLimit);
+  const start = Math.floor(mixerOffset);
+  const right = W - (mixerScrollLimit ? 28 : 16);
+  const x0 = Math.round(W * 0.42), x1 = right - 120;
+  let y = MIXER_HEADER_H;
+  for (const app of apps.slice(start, start + rows)) {
+    const sy = y + APP_ROW_H / 2;
+    canvas.line(16, y, right, y, '#30808080', 1);
+    const nameStyle = { size: 13, weight: 'semibold', baseline: 'middle', color: ink };
+    canvas.text(fit(canvas, app.name, nameStyle, x0 - 32), 16, sy, nameStyle);
+    canvas.text(percent(app.volume) + '%', right - 77, sy, { size: 12, align: 'right', baseline: 'middle', color: dim });
 
-    const x0 = 19, x1 = W - 103, sy = y + 38;
     const knob = x0 + (x1 - x0) * app.volume;
     canvas.fillRoundRect(x0, sy - 2, x1 - x0, 4, 2, '#40808080');
     if (knob > x0) canvas.fillRoundRect(x0, sy - 2, knob - x0, 4, 2, app.muted ? dim : accent);
@@ -468,17 +478,22 @@ function drawMixer(canvas, dock) {
       const volume = Math.min(1, Math.max(0, (e.x - x0) / (x1 - x0)));
       changeApp(() => audio.setAppVolume(app.id, volume));
     } });
-    button(canvas, dock, app.muted ? 'Unmute' : 'Mute', W - 85, sy - 13, 69,
+    button(canvas, dock, app.muted ? 'Unmute' : 'Mute', right - 69, sy - 13, 69,
       () => changeApp(() => audio.setAppMuted(app.id, !app.muted)));
     y += APP_ROW_H;
   }
-  const pages = pageCount();
-  if (pages > 1) {
-    y = 44 + APPS_PER_PAGE * APP_ROW_H;
-    if (mixerPage > 0) button(canvas, dock, 'Previous', 16, y, 68, () => { --mixerPage; popup.redraw(); });
-    if (mixerPage + 1 < pages) button(canvas, dock, 'Next', W - 84, y, 68, () => { ++mixerPage; popup.redraw(); });
-    canvas.text(`${mixerPage + 1} / ${pages}`, W / 2, y + 13, { size: 12, align: 'center', baseline: 'middle', color: dim });
-    y += 34;
+  if (!apps.length) {
+    canvas.text('Start playing audio in an app to see it here.', 16, y + 12, { size: 12, color: dim });
+  }
+  if (mixerScrollLimit && rows) {
+    const height = rows * APP_ROW_H;
+    const thumb = Math.max(16, height * rows / apps.length);
+    const track = height - thumb;
+    canvas.fillRoundRect(W - 16, MIXER_HEADER_H, 5, height, 2.5, '#40808080');
+    canvas.fillRoundRect(W - 16, MIXER_HEADER_H + track * start / mixerScrollLimit, 5, thumb, 2.5, dim);
+    hits.push({ x: W - 23, y: MIXER_HEADER_H, w: 20, h: height, act: (e) => {
+      scrollMixer(Math.round((e.y - MIXER_HEADER_H - thumb / 2) * mixerScrollLimit / track));
+    } });
   }
   if (mixerError) canvas.text(mixerError, 16, y + 3, { size: 12, color: ink });
 }

@@ -323,6 +323,9 @@ void PreviewPopup::OnClick(int index, int part, Button button) {
     HWND target = cards_[static_cast<size_t>(index)].window;  // the callbacks may hide the popup
     if (button == Button::Middle || (button == Button::Left && part == kClose)) {
         if (callbacks_.close) callbacks_.close(target);
+    } else if (button == Button::Right && callbacks_.menu) {
+        const DWORD pos = GetMessagePos();
+        callbacks_.menu(target, POINT{static_cast<short>(LOWORD(pos)), static_cast<short>(HIWORD(pos))});
     } else if (button == Button::Left && callbacks_.activate) {
         callbacks_.activate(target);
     }

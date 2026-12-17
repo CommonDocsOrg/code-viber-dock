@@ -94,6 +94,9 @@ HRESULT WidgetWindow::Create(HINSTANCE instance, Config* config, size_t cfg, HMO
                     [this] {
                         if (widget_) widget_->PopupClosed();  // closed by itself (Escape, deactivated)
                     },
+                    [this](int delta) {
+                        if (widget_) widget_->PopupWheel(delta);
+                    },
                 });
     passive_.SetMouseTransparent(true);
     passive_.Init(instance_, host_.renderer,
@@ -101,6 +104,7 @@ HRESULT WidgetWindow::Create(HINSTANCE instance, Config* config, size_t cfg, HMO
                       [this](ID2D1DeviceContext* dc, float w, float h, float scale) {
                           if (widget_) widget_->RenderPopup(dc, w, h, scale);
                       },
+                      {},
                       {},
                       {},
                   });
@@ -997,7 +1001,7 @@ void WidgetWindow::OnPopupRequest() {
             DismissCentre(false);
             if (folderPopup_.OnScreen()) folderPopup_.Hide(false);
             if (calendar_.OnScreen()) calendar_.Hide(false);
-            if (!popup_.Show(r.width, r.height, PopupStyle(), AnchorFor(r.height))) MessageBeep(MB_ICONWARNING);
+            if (!popup_.Show(r.width, r.height, PopupStyle(), AnchorFor(r.height), r.fitHeight)) MessageBeep(MB_ICONWARNING);
             break;
         case Kind::Folder: {
             if (hidden_) break;

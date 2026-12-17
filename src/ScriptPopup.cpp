@@ -10,10 +10,23 @@ void ScriptPopup::Init(HINSTANCE instance, Renderer* renderer, Callbacks callbac
     });
 }
 
-bool ScriptPopup::Show(float w, float h, const Style& style, const PopupAnchor& anchor) {
+bool ScriptPopup::Show(float w, float h, const Style& style, const PopupAnchor& anchor, bool fitHeight) {
     style_ = style;
     w_ = w;
     h_ = h;
+    if (fitHeight) {
+        const RECT& work = style.monitor;
+        const float workHeight = static_cast<float>(work.bottom - work.top) / style.scale - 2 * kMonitorMargin;
+        // Leave the dock or standalone widget uncovered where there is room beside it.
+        float available = workHeight;
+        if (anchor.edge == DockEdge::Bottom) {
+            available = static_cast<float>(std::min<LONG>(anchor.side, work.bottom) - work.top) / style.scale - kMonitorMargin;
+        } else if (anchor.edge == DockEdge::Top) {
+            available = static_cast<float>(work.bottom - std::max<LONG>(anchor.side, work.top)) / style.scale - kMonitorMargin;
+        }
+        if (available < workHeight / 2) available = workHeight;
+        h_ = std::min(h, std::max(1.0f, std::min(workHeight, available)));
+    }
     Frame frame;
     frame.scale = style.scale;
     frame.acrylic = style.acrylic;
@@ -50,4 +63,11 @@ void ScriptPopup::OnClick(int, int, Button button) {
     const float x = (static_cast<float>(static_cast<short>(LOWORD(pos))) - static_cast<float>(r.left)) / s;
     const float y = (static_cast<float>(static_cast<short>(HIWORD(pos))) - static_cast<float>(r.top)) / s;
     callbacks_.click(x, y, button == Button::Middle ? 1 : button == Button::Right ? 2 : 0);
+}
+
+bool ScriptPopup::OnMessage(UINT msg, WPARAM wp, LPARAM, LRESULT& result) {
+    if (msg != WM_MOUSEWHEEL || !Visible() || !callbacks_.wheel) return false;
+    callbacks_.wheel(GET_WHEEL_DELTA_WPARAM(wp));
+    result = 0;
+    return true;
 }

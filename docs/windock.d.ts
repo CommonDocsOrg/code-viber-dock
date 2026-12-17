@@ -567,8 +567,8 @@ declare namespace ViberDock {
   }
   interface Popup {
     /** 16 - 1600 x 16 - 1200 DIPs, drawn by drawPopup. */
-    open(width: number, height: number, options?: { passive?: boolean }): void;
-    open(options: { width: number; height: number; passive?: boolean }): void;
+    open(width: number, height: number, options?: { passive?: boolean; fitHeight?: boolean }): void;
+    open(options: { width: number; height: number; passive?: boolean; fitHeight?: boolean }): void;
     close(): void;
     redraw(): void;
     /** The ordinary popup is on screen. */
@@ -637,6 +637,7 @@ declare namespace ViberDock {
     onSettingsChanged(settings: Settings, dock: Dock): void;
     drawPopup(canvas: Canvas, dock: Dock): void;
     onPopupClick(e: PointerEvent, dock: Dock): void;
+    onPopupWheel(e: { delta: number; notches: number }, dock: Dock): void;
     onPopupClose(e: { passive: boolean }, dock: Dock): void;
     onVisibilityChange(e: { visible: boolean }, dock: Dock): void;
   }

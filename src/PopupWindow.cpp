@@ -20,7 +20,6 @@ constexpr DWORD kClickExStyle = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOREDIR
 // is layered AND transparent (WS_EX_TRANSPARENT alone still takes the mouse). The layer is fully
 // opaque (SetLayeredWindowAttributes 255); the content is the composition target's as before.
 constexpr DWORD kTransparentExStyle = WS_EX_TRANSPARENT | WS_EX_LAYERED;
-constexpr float kMonitorMargin = 8.0f;  // DIPs between the popup and the monitor edge
 constexpr float kKeepCursorDip = 20.0f; // a shrinking popup keeps this much of itself under the cursor
 constexpr float kMaxPlainRadiusDip = 12.0f;
 

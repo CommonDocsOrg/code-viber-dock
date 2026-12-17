@@ -66,7 +66,8 @@ constexpr float kRemoveOpacity = 0.4f;       // dragged far above the bar: "rele
 constexpr float kRemoveZoneBars = 1.5f;      // that zone starts this many bar heights above the bar
 constexpr UINT kDragPollMs = 50;             // Escape polling while dragging (no keyboard focus)
 constexpr float kMarkerWidth = 2.0f;         // file-drop insertion marker, DIPs
-constexpr UINT kPreviewLeaveMs = 300;        // grace period after leaving the item and the popup
+constexpr UINT kPreviewLeaveMs = 650;        // time to cross the gap to the popup or return to it
+constexpr UINT kPreviewNeighborMs = 200;     // ignore icons crossed on the way to a thumbnail
 constexpr float kDropScale = 1.15f;          // an app / the bin under a file drag (open with / recycle)
 constexpr float kGroupScale = 1.2f;          // a pin / group a dragged icon would group with
 constexpr UINT kGroupHoldMs = 600;           // hold a dragged icon over a pin this long: a group
@@ -436,6 +437,14 @@ HRESULT DockWindow::Create(HINSTANCE instance, const Config* config, size_t dock
                           if (IsWindow(w)) PostMessageW(w, WM_CLOSE, 0, 0);
                       },
                       [this](bool inside) { OnPreviewHover(inside); },
+                      [this](HWND window, POINT pt) {
+                          if (previewItem_ < 0 || static_cast<size_t>(previewItem_) >= items_.size()) return;
+                          const auto& windows = items_[static_cast<size_t>(previewItem_)].windows;
+                          if (std::find(windows.begin(), windows.end(), window) != windows.end()) {
+                              SendMessageW(hwnd_, kPreviewMenuMessage, static_cast<WPARAM>(previewItem_),
+                                           MAKELPARAM(pt.x, pt.y));
+                          }
+                      },
                   });
     folder_.Init(instance, &renderer_, &icons_,
                  FolderPopup::Callbacks{
@@ -544,6 +553,9 @@ HRESULT DockWindow::Create(HINSTANCE instance, const Config* config, size_t dock
                               ReleasePopupHold(kHoldWidget, true);
                               if (WidgetInstance* widget = WidgetByKey(key)) widget->PopupClosed();
                           },
+                          [this](int delta) {
+                              if (WidgetInstance* widget = WidgetByKey(popupWidget_)) widget->PopupWheel(delta);
+                          },
                       });
     // The passive one: drawn by the same drawPopup; it never sees the mouse and never closes
     // itself (a hover popup), so its click / closed callbacks stay empty.
@@ -553,6 +565,7 @@ HRESULT DockWindow::Create(HINSTANCE instance, const Config* config, size_t dock
                             [this](ID2D1DeviceContext* dc, float w, float h, float scale) {
                                 if (WidgetInstance* widget = WidgetByKey(passiveWidget_)) widget->RenderPopup(dc, w, h, scale);
                             },
+                            {},
                             {},
                             {},
                         });
@@ -4945,9 +4958,9 @@ void DockWindow::DriveLabelOpacity(float to, double duration) {
 // previewDelayMs shows PreviewPopup above the dock (centred on the item's magnified position,
 // docks[].popupGap beyond the magnified icon, or beyond the name label when it is shown for the
 // item: round 7 phase 7A keeps the label with the popup). While it is on screen it holds the dock
-// shown (kHoldPreview); a label that was not shown yet does not appear. Moving to another
-// multi-window item switches the popup; to a single-window item dismisses it. Leaving both the
-// item and the popup starts a kPreviewLeaveMs grace timer. Menus, drags, dock clicks and the dock
+// shown (kHoldPreview); a label that was not shown yet does not appear. Resting on another
+// item switches or dismisses the popup after kPreviewNeighborMs. Leaving the dock and the popup
+// gives the pointer kPreviewLeaveMs to reach either again. Menus, drags, dock clicks and the dock
 // hiding dismiss it. All timers are one-shot; none runs once the popup is hidden.
 
 bool DockWindow::PreviewEligible(int index) const {
@@ -4968,15 +4981,10 @@ void DockWindow::UpdatePreviewHover() {
         previewPending_ = false;
     }
     if (preview_.Visible()) {
-        if (hovered_ < 0) {
-            if (!preview_.ContainsCursor()) StartPreviewLeave();
-        } else if (hovered_ == previewItem_) {
+        if (hovered_ == previewItem_ || preview_.ContainsCursor()) {
             CancelPreviewLeave();
-        } else if (PreviewEligible(hovered_)) {
-            CancelPreviewLeave();
-            ShowPreview(hovered_);
         } else {
-            DismissPreview(true, false);  // a single-window item: its label takes over
+            StartPreviewLeave();
         }
         return;
     }
@@ -5004,8 +5012,9 @@ void DockWindow::OnPreviewTimer() {
 }
 
 void DockWindow::StartPreviewLeave() {
-    if (previewLeavePending_ || !hwnd_) return;
-    SetTimer(hwnd_, kPreviewLeaveTimerId, kPreviewLeaveMs, nullptr);
+    // A change of hover target restarts this one-shot. Crossing a neighbor and then
+    // leaving the dock still gives the pointer the full grace period to reach a card.
+    SetTimer(hwnd_, kPreviewLeaveTimerId, hovered_ >= 0 ? kPreviewNeighborMs : kPreviewLeaveMs, nullptr);
     previewLeavePending_ = true;
 }
 
@@ -5016,11 +5025,21 @@ void DockWindow::CancelPreviewLeave() {
 }
 
 void DockWindow::OnPreviewLeaveTimer() {
-    KillTimer(hwnd_, kPreviewLeaveTimerId);
-    previewLeavePending_ = false;
-    if (!preview_.Visible()) return;
-    if (preview_.ContainsCursor() || (hovered_ >= 0 && hovered_ == previewItem_)) return;  // came back
-    DismissPreview(true);
+    if (!previewLeavePending_) return;
+    CancelPreviewLeave();
+    if (!preview_.Visible() || preview_.ContainsCursor()) return;
+    if (hovered_ >= 0 && CursorInZone()) {
+        if (hovered_ == previewItem_) return;
+        if (PreviewEligible(hovered_)) {
+            ShowPreview(hovered_);
+        } else {
+            DismissPreview(true, false);
+            // The label's own dwell may already have expired while the old preview was visible.
+            if (!labelShown_ && !labelPending_) OnLabelTimer();
+        }
+    } else {
+        DismissPreview(true);
+    }
 }
 
 void DockWindow::OnPreviewHover(bool inside) {
@@ -5825,7 +5844,8 @@ void DockWindow::OnWidgetPopupRequests() {
                 if (popupWidget_ != key) DismissClickPopups(false, false);
                 const DockItem& item = items_[static_cast<size_t>(slot)];
                 popupWidget_ = key;
-                if (!widgetPopup_.Show(r.width, r.height, WidgetPopupStyle(), PopupAnchorAt(item.targetX + item.slotW / 2.0f))) {
+                if (!widgetPopup_.Show(r.width, r.height, WidgetPopupStyle(),
+                                       PopupAnchorAt(item.targetX + item.slotW / 2.0f), r.fitHeight)) {
                     popupWidget_.clear();
                     MessageBeep(MB_ICONWARNING);
                     break;

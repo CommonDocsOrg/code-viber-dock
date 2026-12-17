@@ -25,6 +25,7 @@ public:
         std::function<void(HWND)> activate;     // card clicked
         std::function<void(HWND)> close;        // close glyph or middle click
         std::function<void(bool inside)> hover;  // the mouse entered / left the popup
+        std::function<void(HWND, POINT)> menu;   // a card was right-clicked
     };
     struct Content {
         std::vector<HWND> windows;                // first-seen order

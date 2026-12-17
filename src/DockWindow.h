@@ -171,7 +171,8 @@ public:
     // App::kUserPresentMessage (26A follow-up, posted to the app window, coalesced: real pointer
     // input on one of our windows while the session counts as paused). WM_APP + 81 =
     // NetworkService::kMessage (27B). Round 29: WM_APP + 82 = WidgetRuntime::kSettingsWriteMessage
-    // (29C, posted to the app window, coalesced: settings.set changes to write).
+    // (29C, posted to the app window, coalesced: settings.set changes to write). WM_APP + 83 =
+    // App::kSecretNotice; + 84 = kPreviewMenuMessage (a preview card opens its app's item menu).
     // On the settings search dialog's own window (round 9 phase 9B / round 18 phase 18D): WM_APP + 41
     // = SettingsSearch::kRebuildMessage, + 42 its kHideComboMessage, timer 1 = its kIndexTimerId (the
     // next window of the index, one-shot); WM_APP + 40 = SettingsWindow::kRebuildMessage on a settings window.
@@ -201,6 +202,7 @@ public:
     // Round 26 phase 26C: posted (coalesced): a WM_SETTINGCHANGE / WM_DISPLAYCHANGE came; OnEnvCheck
     // relayouts only when what the dock uses changed.
     static constexpr UINT kEnvCheckMessage = WM_APP + 79;
+    static constexpr UINT kPreviewMenuMessage = WM_APP + 84;
 
     // Diagnostics / automation: SendMessage(dock, RegisterWindowMessage(kQueryItemMessage), wp, lp)
     // with wp = a top-level HWND (or 0 and lp = item index) returns the screen point of the

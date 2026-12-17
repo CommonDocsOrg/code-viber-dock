@@ -46,6 +46,7 @@ const char* FnName(ScriptEngine::Fn fn) {
         case ScriptEngine::Fn::DrawPopup: return "drawPopup()";
         case ScriptEngine::Fn::OnPopupClick: return "onPopupClick()";
         case ScriptEngine::Fn::OnPopupClose: return "onPopupClose()";
+        case ScriptEngine::Fn::OnPopupWheel: return "onPopupWheel()";
         case ScriptEngine::Fn::OnVisibilityChange: return "onVisibilityChange()";
         case ScriptEngine::Fn::OnDrag: return "onDrag()";
         case ScriptEngine::Fn::OnRelease: return "onRelease()";
@@ -1182,7 +1183,7 @@ void WidgetInstance::RequestPopup(PopupRequest r) {
     client_.WidgetPopupRequest(*this);
 }
 
-bool WidgetInstance::PopupOpen(float w, float h, bool passive, std::wstring& error) {
+bool WidgetInstance::PopupOpen(float w, float h, bool passive, bool fitHeight, std::wstring& error) {
     if (!engine_ || !engine_->Has(ScriptEngine::Fn::DrawPopup)) {
         error = L"popup.open: the module does not export drawPopup(canvas, dock)";
         return false;
@@ -1196,6 +1197,7 @@ bool WidgetInstance::PopupOpen(float w, float h, bool passive, std::wstring& err
     r.width = w;
     r.height = h;
     r.passive = passive;
+    r.fitHeight = fitHeight;
     RequestPopup(std::move(r));
     return true;
 }
@@ -1369,6 +1371,14 @@ void WidgetInstance::PopupClick(float x, float y, int button) {
     Gesture();  // round 29 phase 29C: a click on a row may open its link
     Check(engine_->Call(ScriptEngine::Fn::OnPopupClick, EventJson(x, y) + ",\"button\":\"" + b + "\"}"),
           FnName(ScriptEngine::Fn::OnPopupClick));
+}
+
+void WidgetInstance::PopupWheel(int delta) {
+    constexpr auto fn = ScriptEngine::Fn::OnPopupWheel;
+    if (state_ != State::Ok || !engine_ || !engine_->Has(fn)) return;
+    const std::string e = "{\"delta\":" + std::to_string(delta) +
+                          ",\"notches\":" + std::to_string(static_cast<double>(delta) / WHEEL_DELTA) + "}";
+    Check(engine_->Call(fn, e), FnName(fn));
 }
 
 void WidgetInstance::PopupClosed(bool passive) {

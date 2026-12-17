@@ -5584,6 +5584,13 @@ bool App::OnDockMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT& resu
     result = 0;
     if (msg >= 0xC000 && OnSharedMessage(msg, wp, lp, result)) return true;  // registered messages
     switch (msg) {
+        case DockWindow::kPreviewMenuMessage: {
+            DockWindow* dock = docks_.ByHwnd(hwnd);
+            if (dock && !dock->InDrag()) {
+                ShowItemMenu(*dock, static_cast<int>(wp), POINT{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)});
+            }
+            return true;
+        }
         case WM_RBUTTONUP: {
             DockWindow* dock = docks_.ByHwnd(hwnd);
             if (!dock) return false;
