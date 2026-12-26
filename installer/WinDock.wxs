@@ -68,7 +68,7 @@
         <File Id="WinDockExe" Source="$(var.ExePath)" Name="WinDock.exe" KeyPath="yes">
           <!-- Advertised: keyed to the exe, so no per-user registry key path is needed. -->
           <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="ViberDock"
-                    Description="ViberDock by CodeViber.org: a macOS-style dock for Windows 11"
+                    Description="ViberDock by CodeViber.org: a highly customizable dock and widget system for Windows 11"
                     WorkingDirectory="INSTALLFOLDER" Icon="DockShortcutIcon.exe" Advertise="yes" />
           <!-- Round 27 phase 27A: the way back to the taskbar without a command prompt (the
                troubleshooting guide's "If the taskbar is missing"). Runs the exe with the

@@ -1,6 +1,6 @@
 # ViberDock documentation
 
-ViberDock is a macOS-style dock for Windows 11: a bar of app icons that grow under the mouse, with folders, the running apps, a clock, the weather, the tray icons, notifications and widgets. These guides explain how to use it, from the first start to every setting. The same guides open inside ViberDock: press F1 in any settings window, or click the Help row in the App settings window.
+ViberDock is a highly customizable dock and widget system for Windows 11: a bar of app icons that grow under the mouse, with folders, the running apps, a clock, the weather, the tray icons, notifications and widgets. These guides explain how to use it, from the first start to every setting. The same guides open inside ViberDock: press F1 in any settings window, or click the Help row in the App settings window.
 
 - [Quick start](quick-start.md): start ViberDock, pin an app, customize the dock, open its settings, pick a layout, undo and quit, in five minutes.
 - [Settings guide](guide-settings.md): every settings window and panel, page, tab and card, what each setting does, and undo.

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-WinDock: a macOS-style dock for Windows 11. C++20 / Win32, Direct2D + DirectComposition, one static exe (static CRT). The only vendored dependency is QuickJS-ng (`third_party/quickjs-ng`, compiled in as the `quickjs` static library), which runs the script widgets. User decisions that constrain design: efficiency over features, no large dependencies, renderer default stays `"auto"`, no working-set trimming hacks.
+WinDock: a highly customizable dock and widget system for Windows 11. C++20 / Win32, Direct2D + DirectComposition, one static exe (static CRT). The only vendored dependency is QuickJS-ng (`third_party/quickjs-ng`, compiled in as the `quickjs` static library), which runs the script widgets. User decisions that constrain design: efficiency over features, no large dependencies, renderer default stays `"auto"`, no working-set trimming hacks.
 
 Where the knowledge lives (all three are very large; grep or read by section, never whole):
 

@@ -120,7 +120,7 @@ A floating bar never auto-hides. Its layer and the dashboard hotkey decide when 
 
 ## Magnification
 
-Icons grow when the mouse moves over them, like the macOS dock. The app's name appears above the icon you point at.
+Icons grow when the mouse moves over them. The app's name appears above the icon you point at.
 
 The settings are on the dock's Look tab, in the **Look and size** card:
 
