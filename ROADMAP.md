@@ -1854,6 +1854,10 @@ cards peeking out above it. Decisions:
   so a pile would say nothing; groups and pins without windows never pile.
 - **Off by default**, and not written to the config while off.
 
+Later (2026-12-27), from the user: the pile should be slightly more obvious. An icon's steps are
+10 % of its size (were 6 %) and its copies 60 / 36 % (were 55 / 32 %); a tile's steps are 4 units
+(were 3) and its cards 42 / 26 % (were 30 / 18 %). Still off by default.
+
 Not done: a pile that tells more than three windows apart; cards showing the other windows.
 
 ## Round 23 (2026-11-13): Now playing as a desktop mini player
