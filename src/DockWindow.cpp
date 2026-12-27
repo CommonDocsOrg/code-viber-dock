@@ -2406,16 +2406,19 @@ HRESULT DockWindow::RenderItem(DockItem& item) {
         // the icon slightly smaller at the bottom of the square, and behind it, back to front,
         // fainter and narrower copies of it whose tops peek out above it. All inside the slot's
         // surface; n = 0 draws exactly what it did before (one call at (0, 0), full size).
+        // 2026-12-27, from the user: the pile was too easy to miss (3 px of a 48 px icon), so the
+        // steps are 10 % (were 6 %). The copies are only a little stronger (60 / 36 %, were 55 /
+        // 32 %): they have the icon's own colours, so much more would merge them with the front.
         const int n = item.pile;
         if (n > 0) {
-            const float step = std::max(1.0f, std::round(size * 0.06f));
+            const float step = std::max(1.0f, std::round(size * 0.10f));
             const float fs = size - static_cast<float>(n) * step;
             D2D1_MATRIX_3X2_F old;
             dc->GetTransform(&old);  // RenderEffects may draw this under a flip
             for (int k = n; k >= 1; --k) {
                 const float cs = fs * (1.0f - 0.12f * static_cast<float>(k));
                 dc->SetTransform(D2D1::Matrix3x2F::Translation((size - cs) / 2.0f, static_cast<float>(n - k) * step) * old);
-                drawPlain(dc, cs, k == 1 ? 0.55f : 0.32f, false);
+                drawPlain(dc, cs, k == 1 ? 0.60f : 0.36f, false);
             }
             dc->SetTransform(D2D1::Matrix3x2F::Translation((size - fs) / 2.0f, static_cast<float>(n) * step) * old);
             drawPlain(dc, fs, 1.0f, true);
@@ -2550,6 +2553,7 @@ HRESULT DockWindow::RenderTile(DockItem& item, ID2D1Bitmap* icon) {
     // one in front. Plain (no captures of the other windows: only a few pixels would show). Each
     // card is clipped to the strip that peeks out, so none shows through the translucent tile
     // background or the card in front. n = 0: the tile as before, pixel for pixel.
+    // 2026-12-27: stronger, as the icon's pile: steps of 4 units (were 3), 42 / 26 % (were 30 / 18 %).
     auto draw = [&](ID2D1DeviceContext* dc, float w, float h) {
         const int n = item.pile;
         if (n <= 0) {
@@ -2558,18 +2562,18 @@ HRESULT DockWindow::RenderTile(DockItem& item, ID2D1Bitmap* icon) {
         }
         const float u = l.iconPx * w / std::max(1.0f, rest.width) / 48.0f;  // as in front()
         const float radius = std::max(2.0f, std::round(5.0f * u));
-        const float step = std::max(2.0f, std::round(3.0f * u));
+        const float step = std::max(2.0f, std::round(4.0f * u));
         const float insetX = std::max(2.0f, std::round(4.0f * u));
         const float stroke = std::max(1.0f, std::round(u));
         winrt::com_ptr<ID2D1SolidColorBrush> brush;
-        if (SUCCEEDED(dc->CreateSolidColorBrush(Theme::ToColor(t.labelText, 0.30f), brush.put()))) {
+        if (SUCCEEDED(dc->CreateSolidColorBrush(Theme::ToColor(t.labelText, 0.42f), brush.put()))) {
             for (int k = n; k >= 1; --k) {
                 const float top = static_cast<float>(n - k) * step;
                 const float x = static_cast<float>(k) * insetX;
                 if (w - 2.0f * x <= 2.0f * radius) continue;  // too narrow to read as a card
                 const D2D1_RECT_F card = D2D1::RectF(x, top, w - x, top + 2.0f * radius + step);
                 dc->PushAxisAlignedClip(D2D1::RectF(0.0f, top, w, top + step), D2D1_ANTIALIAS_MODE_ALIASED);
-                brush->SetColor(Theme::ToColor(t.labelText, k == 1 ? 0.30f : 0.18f));
+                brush->SetColor(Theme::ToColor(t.labelText, k == 1 ? 0.42f : 0.26f));
                 dc->FillRoundedRectangle(D2D1::RoundedRect(card, radius, radius), brush.get());
                 brush->SetColor(Theme::ToColor(t.barBorder));
                 dc->DrawRoundedRectangle(

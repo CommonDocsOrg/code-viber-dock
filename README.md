@@ -1181,12 +1181,12 @@ written at the dock level again.
     timer, no thread.
 - **Window pile** (round 21 phase 21A; `pile`, off by default): on a stacked dock an app slot with
   two or more windows shows the tops of min(2, windows - 1) cards behind its picture. A thumbnail
-  tile moves down by n steps of 3 tile units (at least 2 px; a unit is the icon size / 48) and
+  tile moves down by n steps of 4 tile units (at least 2 px; a unit is the icon size / 48) and
   above it the tops of n plain rounded cards peek out, each 4 units narrower per side than the one
-  in front, in the label text colour at 30 % / 18 % with the bar border's hairline; each card is
+  in front, in the label text colour at 42 % / 26 % with the bar border's hairline; each card is
   clipped to its visible strip, so none shows through the tile's translucent background. A plain
-  icon is drawn smaller (by n steps of 6 % of the icon size) at the bottom of its square, with
-  copies of it behind, 12 % / 24 % smaller, centred, at 55 % / 32 % opacity, their tops one step
+  icon is drawn smaller (by n steps of 10 % of the icon size) at the bottom of its square, with
+  copies of it behind, 12 % / 24 % smaller, centred, at 60 % / 36 % opacity, their tops one step
   apart (the glow and reflection follow, as they are drawn from the icon). The cards are plain: no
   captures of the other windows (only a few pixels would show, and each would cost a capture
   session or a PrintWindow). Everything is drawn inside the slot's existing surface: no layout
